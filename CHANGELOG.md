@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Documentation**
+  - OpenTofu support: the provider is also published to the OpenTofu Registry under `emporix/emporix`
+
 ### Fixes
 
 - **Release**

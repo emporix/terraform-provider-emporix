@@ -4,7 +4,7 @@ This is a Terraform provider for managing Emporix resources.
 
 ## Requirements
 
-- [Terraform](https://www.terraform.io/downloads.html) >= 1.0
+- [Terraform](https://www.terraform.io/downloads.html) >= 1.0 or [OpenTofu](https://opentofu.org/docs/intro/install/) >= 1.6
 - [Go](https://golang.org/doc/install) >= 1.24
 - Valid Emporix test tenant and credentials
 
@@ -15,6 +15,25 @@ This provider is built using:
 - **Protocol version 6** - For access to the newest Terraform features
 - **Go 1.24** - Stable Go version with wide compatibility
 
+
+## Registries
+
+The provider is published to both registries under the same address, `emporix/emporix`:
+
+- [Terraform Registry](https://registry.terraform.io/providers/emporix/emporix/latest)
+- [OpenTofu Registry](https://search.opentofu.org/provider/emporix/emporix/latest)
+
+```terraform
+terraform {
+  required_providers {
+    emporix = {
+      source = "emporix/emporix"
+    }
+  }
+}
+```
+
+`terraform init` installs it from the Terraform Registry and `tofu init` from the OpenTofu Registry; the configuration is the same for both.
 
 ## Building the Provider
 

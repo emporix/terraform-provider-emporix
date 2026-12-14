@@ -15,7 +15,7 @@ Before configuring the provider, you need:
 
 1. **Emporix Account** - An active Emporix tenant
 2. **API Keys** - OAuth2 client credentials or access token
-3. **Terraform** - Version 1.0 or later
+3. **Terraform or OpenTofu** - Terraform 1.0 or later, or OpenTofu 1.6 or later
 
 ## Getting Your Credentials
 
@@ -45,6 +45,8 @@ provider "emporix" {
   client_secret = "your-client-secret"
 }
 ```
+
+-> **OpenTofu:** The same configuration works with OpenTofu. Run `tofu init` instead of `terraform init` and the provider is installed from the [OpenTofu Registry](https://search.opentofu.org/provider/emporix/emporix/latest). Use `tofu` in place of `terraform` for the commands in this guide.
 
 ## Authentication Methods
 
