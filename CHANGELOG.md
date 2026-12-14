@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Documentation**
   - OpenTofu support: the provider is also published to the OpenTofu Registry under `emporix/emporix`
+  - Provider configuration guide: `api_url` argument and `EMPORIX_API_URL` environment variable, including the preprod URL
 
 ### Fixes
 
