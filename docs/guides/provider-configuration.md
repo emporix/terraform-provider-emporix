@@ -15,7 +15,7 @@ Before configuring the provider, you need:
 
 1. **Emporix Account** - An active Emporix tenant
 2. **API Keys** - OAuth2 client credentials or access token
-3. **Terraform** - Version 1.0 or later
+3. **Terraform or OpenTofu** - Terraform 1.0 or later, or OpenTofu 1.6 or later
 
 ## Getting Your Credentials
 
@@ -43,8 +43,32 @@ provider "emporix" {
   tenant        = "your-tenant-name"
   client_id     = "your-client-id"
   client_secret = "your-client-secret"
+  api_url       = "https://api.emporix.io" # optional, see API URL below
 }
 ```
+
+-> **OpenTofu:** The same configuration works with OpenTofu. Run `tofu init` instead of `terraform init` and the provider is installed from the [OpenTofu Registry](https://search.opentofu.org/provider/emporix/emporix/latest). Use `tofu` in place of `terraform` for the commands in this guide.
+
+### API URL
+
+`api_url` sets the Emporix API the provider connects to. It is optional and defaults to `https://api.emporix.io`. If your tenant is in the preprod environment, use `https://api-preprod.emporix.io`:
+
+```terraform
+provider "emporix" {
+  tenant        = "your-tenant-name"
+  client_id     = "your-client-id"
+  client_secret = "your-client-secret"
+  api_url       = "https://api-preprod.emporix.io"
+}
+```
+
+Instead of the `api_url` argument, you can set the `EMPORIX_API_URL` environment variable:
+
+```bash
+export EMPORIX_API_URL="https://api-preprod.emporix.io"
+```
+
+If both are set, `api_url` takes precedence.
 
 ## Authentication Methods
 
@@ -129,6 +153,7 @@ Set environment variables:
 export EMPORIX_TENANT="your-tenant"
 export EMPORIX_CLIENT_ID="your-client-id"
 export EMPORIX_CLIENT_SECRET="your-client-secret"
+export EMPORIX_API_URL="https://api-preprod.emporix.io" # optional, only for preprod tenants
 ```
 
 Configure provider to read from environment:
@@ -138,6 +163,7 @@ provider "emporix" {
   # Reads from EMPORIX_TENANT
   # Reads from EMPORIX_CLIENT_ID
   # Reads from EMPORIX_CLIENT_SECRET
+  # Reads from EMPORIX_API_URL (defaults to https://api.emporix.io)
 }
 ```
 
@@ -315,6 +341,7 @@ All provider arguments are optional if corresponding environment variables are s
 | `client_id` | `EMPORIX_CLIENT_ID` | string | Yes** | OAuth2 client ID |
 | `client_secret` | `EMPORIX_CLIENT_SECRET` | string | Yes** | OAuth2 client secret |
 | `access_token` | `EMPORIX_ACCESS_TOKEN` | string | Yes*** | Pre-generated access token |
+| `api_url` | `EMPORIX_API_URL` | string | No | Emporix API base URL. Defaults to `https://api.emporix.io`; use `https://api-preprod.emporix.io` for tenants in the preprod environment |
 
 \* Required for all authentication methods  
 \** Required when using client credentials authentication  
