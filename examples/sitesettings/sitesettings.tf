@@ -276,6 +276,46 @@ resource "emporix_sitesettings" "flagship_site" {
   }
 }
 
+# Example 5: Site with payment methods
+# Payment methods are enabled with boolean flags in the predefined
+# orderProcessSettings mixin. The provider replaces the whole mixin on every
+# change, so fields must contain all the settings you want to keep.
+# See: https://developer.emporix.io/api-documentation/api-guides/configuration/site-settings-service/site-settings#how-to-enable-payment-methods
+resource "emporix_sitesettings" "site_with_payments" {
+  code             = "de-shop"
+  name             = "German Shop"
+  active           = true
+  default          = false
+  default_language = "de"
+  languages        = ["de", "en"]
+  currency         = "EUR"
+
+  ship_to_countries = ["DE"]
+
+  home_base = {
+    address = {
+      country  = "DE"
+      zip_code = "10115"
+      city     = "Berlin"
+    }
+  }
+
+  mixins = [
+    {
+      name       = "orderProcessSettings"
+      schema_url = "https://res.cloudinary.com/saas-ag/raw/upload/emporix-docs/orderProcessSettingsSiteMixIn.v7"
+      fields = jsonencode({
+        paymentSettings = {
+          paymentByInvoice = true
+          paymentByCash    = true
+          paymentByCredit  = false
+          paymentByDebit   = false
+        }
+      })
+    }
+  ]
+}
+
 # # Outputs
 output "us_site_code" {
   description = "US site code"

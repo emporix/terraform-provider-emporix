@@ -156,6 +156,45 @@ resource "emporix_sitesettings" "site_with_mixins" {
 }
 ```
 
+### Site with Payment Methods
+
+Payment methods are enabled per site with boolean flags in the predefined `orderProcessSettings` mixin. See [Enabling Payment Methods](#enabling-payment-methods) for the available flags and for how to change a site that already has this mixin.
+
+```hcl
+resource "emporix_sitesettings" "site_with_payments" {
+  code              = "de-shop"
+  name              = "German Shop"
+  active            = true
+  default_language  = "de"
+  languages         = ["de", "en"]
+  currency          = "EUR"
+  ship_to_countries = ["DE"]
+
+  home_base = {
+    address = {
+      country  = "DE"
+      zip_code = "10115"
+      city     = "Berlin"
+    }
+  }
+
+  mixins = [
+    {
+      name       = "orderProcessSettings"
+      schema_url = "https://res.cloudinary.com/saas-ag/raw/upload/emporix-docs/orderProcessSettingsSiteMixIn.v7"
+      fields = jsonencode({
+        paymentSettings = {
+          paymentByInvoice = true
+          paymentByCash    = true
+          paymentByCredit  = false
+          paymentByDebit   = false
+        }
+      })
+    }
+  ]
+}
+```
+
 ## Schema
 
 ### Required
@@ -178,7 +217,7 @@ resource "emporix_sitesettings" "site_with_mixins" {
 - `decimal_points` (Number) Number of decimal points used in cart calculations. Must be zero or positive. Defaults to `2`.
 - `cart_calculation_scale` (Number) Scale for cart calculations. Defaults to `2`.
 - `assisted_buying` (Object) Assisted buying configuration. See [Assisted Buying](#nested-schema-for-assisted_buying) below.
-- `mixins` (List of Object) Custom mixin configurations. See [Mixins](#nested-schema-for-mixins) below.
+- `mixins` (List of Object) Custom mixin configurations. See [Mixins](#nested-schema-for-mixins) below. Also used to enable payment methods, see [Enabling Payment Methods](#enabling-payment-methods).
 
 ### Read-Only
 
@@ -247,6 +286,62 @@ mixins = [
   }
 ]
 ```
+
+## Enabling Payment Methods
+
+Emporix Commerce Engine stores the enabled payment methods of a site as boolean flags in `paymentSettings`, inside the `orderProcessSettings` mixin. Set a flag to `true` to enable the payment method and to `false` to disable it:
+
+| Flag | Payment method |
+|---|---|
+| `paymentByCash` | Cash |
+| `paymentByCredit` | Credit card |
+| `paymentByDebit` | Direct debit |
+| `paymentByInvoice` | Invoice |
+
+This is the Terraform equivalent of the [How to enable payment methods](https://developer.emporix.io/api-documentation/api-guides/configuration/site-settings-service/site-settings#how-to-enable-payment-methods) API guide. For a new site, see the [Site with Payment Methods](#site-with-payment-methods) example.
+
+The `schema_url` must point to the `orderProcessSettings` schema, as in the examples. The API rejects the mixin if it has no matching schema.
+
+Direct debit needs more configuration than the flag. See [How to set up direct debit payments](https://developer.emporix.io/api-documentation/api-guides/configuration/site-settings-service/site-settings#how-to-set-up-direct-debit-payments).
+
+~> **Note:** These flags are separate from the payment gateway. To manage payment modes, use the [`emporix_paymentmode`](https://registry.terraform.io/providers/emporix/emporix/latest/docs/resources/paymentmode) resource. `emporix_sitesettings` doesn't manage which payment modes are assigned to a site.
+
+### Sites that already have `orderProcessSettings`
+
+`orderProcessSettings` also holds checkout and delivery settings. The API guide changes single flags with a `PATCH` request, but the provider replaces the whole mixin on every change, so `fields` must contain all the settings you want to keep:
+
+```hcl
+mixins = [
+  {
+    name       = "orderProcessSettings"
+    schema_url = "https://res.cloudinary.com/saas-ag/raw/upload/emporix-docs/orderProcessSettingsSiteMixIn.v7"
+    fields = jsonencode({
+      # Existing settings - anything left out is removed from the site
+      checkoutSettings = {
+        minimumOrderValue   = 20
+        minOrderAge         = 18
+        maxOrderAge         = 100
+        minDeliveryTimeSpan = 2
+      }
+
+      paymentSettings = {
+        paymentByInvoice = true
+        paymentByCash    = true
+        paymentByCredit  = true # newly enabled
+        paymentByDebit   = false
+      }
+    })
+  }
+]
+```
+
+If the site isn't managed by Terraform yet:
+
+1. Add an `emporix_sitesettings` resource block for the site to your configuration, then [import](#import) the site.
+2. Run `terraform state show emporix_sitesettings.<name>` to see its current settings and mixins.
+3. Copy **all** of the site's mixins to your configuration, with their current `schema_url` and `fields` values. A mixin that is in the state but not in the configuration is deleted from the site.
+4. Copy the site's other settings too. Optional attributes that you leave out, such as `includes_tax`, `available_currencies`, or `assisted_buying`, are cleared or reset to their defaults.
+5. Change the payment flags, and check the `terraform plan` output before you apply it.
 
 ## Import
 
