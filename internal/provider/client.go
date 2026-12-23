@@ -162,22 +162,33 @@ func (c *EmporixClient) checkResponse(ctx context.Context, statusCode int, body 
 	return fmt.Errorf("unexpected status code: %d, body: %s", statusCode, string(redactConfiguration(body)))
 }
 
+const redactedInvalidBody = "[REDACTED: body with configuration is not valid JSON]"
+
 // redactConfiguration replaces the values of all "configuration" attributes in a
 // JSON body. The configuration of payment modes can hold credentials, which must
-// not be written to logs.
+// not be written to logs. Keys are compared after decoding, because JSON allows
+// them to be written with Unicode escapes.
 func redactConfiguration(body []byte) []byte {
-	if !bytes.Contains(body, []byte(`"configuration"`)) {
-		return body
-	}
-
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.UseNumber()
 	var value interface{}
-	if err := decoder.Decode(&value); err != nil {
-		return []byte("[REDACTED: body with configuration is not valid JSON]")
+	err := decoder.Decode(&value)
+	if err == nil {
+		// The body must be a single JSON value, otherwise the rest wouldn't be checked
+		if _, tokenErr := decoder.Token(); tokenErr != io.EOF {
+			err = fmt.Errorf("unexpected data after the JSON value")
+		}
+	}
+	if err != nil {
+		if bytes.Contains(body, []byte("configuration")) || bytes.Contains(body, []byte(`\u`)) {
+			return []byte(redactedInvalidBody)
+		}
+		return body
 	}
 
-	redactConfigurationValues(value)
+	if !redactConfigurationValues(value) {
+		return body
+	}
 
 	redacted, err := json.Marshal(value)
 	if err != nil {
@@ -186,21 +197,27 @@ func redactConfiguration(body []byte) []byte {
 	return redacted
 }
 
-func redactConfigurationValues(value interface{}) {
+// redactConfigurationValues returns true if any value was replaced.
+func redactConfigurationValues(value interface{}) bool {
+	redacted := false
 	switch v := value.(type) {
 	case map[string]interface{}:
 		for key, child := range v {
 			if key == "configuration" && child != nil {
 				v[key] = "[REDACTED]"
-			} else {
-				redactConfigurationValues(child)
+				redacted = true
+			} else if redactConfigurationValues(child) {
+				redacted = true
 			}
 		}
 	case []interface{}:
 		for _, child := range v {
-			redactConfigurationValues(child)
+			if redactConfigurationValues(child) {
+				redacted = true
+			}
 		}
 	}
+	return redacted
 }
 
 func (c *EmporixClient) logRequest(ctx context.Context, req *http.Request, bodyBytes []byte) {
