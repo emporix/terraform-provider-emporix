@@ -76,7 +76,6 @@ func TestSequentialIDResource_schemaTypes(t *testing.T) {
 	}
 }
 
-// Replacing or deleting a schema affects numbering, so the plan has to say so.
 func TestSequentialIDResource_planDiagnostics(t *testing.T) {
 	model := func(change func(*SequentialIDResourceModel)) *SequentialIDResourceModel {
 		m := &SequentialIDResourceModel{
@@ -178,9 +177,7 @@ func TestSequentialIDResource_planDiagnostics(t *testing.T) {
 	}
 }
 
-// fakeSequentialIDAPI is an in-memory Sequential ID service. It mimics what was observed on the
-// real one: a new schema is inactive with counter = startValue, activating a schema deactivates
-// the others of its type, and active schemas can be deleted.
+// fakeSequentialIDAPI is an in-memory Sequential ID service.
 type fakeSequentialIDAPI struct {
 	mu            sync.Mutex
 	schemas       map[string]*SequentialIDSchema
@@ -201,7 +198,6 @@ func TestGetSequentialIDSchema_missing(t *testing.T) {
 func newFakeSequentialIDAPI(t *testing.T) (*fakeSequentialIDAPI, string) {
 	t.Helper()
 
-	// These tests need no tenant, only a Terraform binary; do not download one.
 	if os.Getenv("TF_ACC_TERRAFORM_PATH") == "" {
 		if _, err := exec.LookPath("terraform"); err != nil {
 			t.Skip("terraform binary not found")
@@ -293,7 +289,6 @@ provider "emporix" {
 `, url)
 }
 
-// sequentialIDConfig renders a schema; extra holds additional attribute lines.
 func sequentialIDConfig(label, schemaType, preText, extra string) string {
 	return fmt.Sprintf(`
 resource "emporix_sequential_id" %q {
@@ -330,7 +325,6 @@ func TestSequentialIDResource_lifecycle(t *testing.T) {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		CheckDestroy:             api.checkDestroy,
 		Steps: []resource.TestStep{
-			// active omitted: created but not activated
 			{
 				Config: provider + sequentialIDConfig("a", "pickPackNoSequence", "PP__year__", sequentialIDPlaceholders),
 				Check: resource.ComposeAggregateTestCheckFunc(
@@ -346,7 +340,6 @@ func TestSequentialIDResource_lifecycle(t *testing.T) {
 				ImportState:       true,
 				ImportStateVerify: true,
 			},
-			// Activation is an in-place update
 			{
 				Config: provider + sequentialIDConfig("a", "pickPackNoSequence", "PP__year__", sequentialIDPlaceholders+"active = true"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -357,7 +350,7 @@ func TestSequentialIDResource_lifecycle(t *testing.T) {
 					resource.TestCheckResourceAttr(name, "active", "true"),
 				),
 			},
-			// IDs issued outside of Terraform move the counter without causing a diff
+			// Issued IDs do not cause a diff
 			{
 				PreConfig: func() { api.setCounter("schema1", 1005) },
 				Config:    provider + sequentialIDConfig("a", "pickPackNoSequence", "PP__year__", sequentialIDPlaceholders+"active = true"),
@@ -365,12 +358,10 @@ func TestSequentialIDResource_lifecycle(t *testing.T) {
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
 			},
-			// Deactivation is not possible
 			{
 				Config:      provider + sequentialIDConfig("a", "pickPackNoSequence", "PP__year__", sequentialIDPlaceholders+"active = false"),
 				ExpectError: regexp.MustCompile("Cannot deactivate a sequence schema"),
 			},
-			// A format change replaces the schema and restarts the counter
 			{
 				Config: provider + sequentialIDConfig("a", "pickPackNoSequence", "NEW", "active = true"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -386,7 +377,6 @@ func TestSequentialIDResource_lifecycle(t *testing.T) {
 	})
 }
 
-// Handing over to another schema of the same type: active moves to b and is removed from a.
 func TestSequentialIDResource_switchActive(t *testing.T) {
 	api, url := newFakeSequentialIDAPI(t)
 	provider := fakeSequentialIDProviderConfig(url)
@@ -414,7 +404,6 @@ func TestSequentialIDResource_switchActive(t *testing.T) {
 	})
 }
 
-// A schema whose activation failed must stay in the state, so that it is not orphaned.
 func TestSequentialIDResource_activationFailure(t *testing.T) {
 	api, url := newFakeSequentialIDAPI(t)
 	api.failSetActive = true
@@ -454,8 +443,7 @@ func TestSequentialIDResource_validation(t *testing.T) {
 	})
 }
 
-// The acceptance tests use pickPackNoSequence, which has no schema on a tenant by default.
-// Activating a test schema deactivates an existing pick-pack schema of the tenant.
+// Uses pickPackNoSequence, because tenants have no schema of this type by default.
 func TestAccSequentialIDResource_basic(t *testing.T) {
 	const name = "emporix_sequential_id.acc"
 	const placeholders = "placeholders = { __year__ = { required = true } }\n"
@@ -492,8 +480,7 @@ func TestAccSequentialIDResource_basic(t *testing.T) {
 	})
 }
 
-// Every documented type can be created, replaced and deleted. The schemas are not activated, so
-// the numbering of the tenant is not affected.
+// The schemas are not activated, so the numbering of the tenant is not affected.
 func TestAccSequentialIDResource_types(t *testing.T) {
 	const name = "emporix_sequential_id.acc"
 
@@ -524,10 +511,8 @@ func TestAccSequentialIDResource_types(t *testing.T) {
 	}
 }
 
-// The TestAccSequentialIDAPI tests check the assumptions the resource makes about the real API.
-// They need a tenant, but no Terraform binary.
+// The TestAccSequentialIDAPI tests check how the real API behaves, without Terraform.
 
-// sequentialIDTestAPI adds the calls the provider itself does not need.
 type sequentialIDTestAPI struct {
 	*EmporixClient
 	t *testing.T
@@ -558,7 +543,6 @@ func (a sequentialIDTestAPI) call(method, path string, body, result any) int {
 	return resp.StatusCode
 }
 
-// ofType returns the schemas of a type and the ID of the active one, if any.
 func (a sequentialIDTestAPI) ofType(schemaType string) (schemas []SequentialIDSchema, activeID string) {
 	a.t.Helper()
 	var all []SequentialIDSchema
@@ -587,7 +571,6 @@ func (a sequentialIDTestAPI) nextID(schemaType string) (string, int) {
 	return result.ID, status
 }
 
-// create adds a schema and deletes it when the test ends.
 func (a sequentialIDTestAPI) create(schemaType, preText string) string {
 	a.t.Helper()
 	postText := "-D"
@@ -635,8 +618,7 @@ func (a sequentialIDTestAPI) expectID(schemaType, want string) {
 	}
 }
 
-// Create, activate, generate, switch back and delete, for every type. The schema that was active
-// before is activated again at the end and never used to generate an ID.
+// The schema that was active before the test is activated again at the end.
 func TestAccSequentialIDAPI_types(t *testing.T) {
 	for _, schemaType := range sequentialIDSchemaTypes {
 		t.Run(schemaType, func(t *testing.T) {
@@ -646,7 +628,7 @@ func TestAccSequentialIDAPI_types(t *testing.T) {
 
 			id := api.create(schemaType, "TF__year__-")
 			if original != "" {
-				// Runs before the test schema is deleted, also when the test fails.
+				// Runs before the test schema is deleted
 				t.Cleanup(func() { api.activate(original) })
 			}
 
@@ -688,7 +670,6 @@ func TestAccSequentialIDAPI_types(t *testing.T) {
 	}
 }
 
-// What generates IDs when a type has no active schema.
 func TestAccSequentialIDAPI_noActiveSchema(t *testing.T) {
 	const schemaType = "pickPackNoSequence"
 	api := newSequentialIDTestAPI(t)
@@ -700,7 +681,7 @@ func TestAccSequentialIDAPI_noActiveSchema(t *testing.T) {
 		t.Errorf("without any schema: status %d, want 404", status)
 	}
 
-	// A schema that was never activated has no active flag, and the API falls back to it.
+	// The API falls back to a schema that was never activated
 	first := api.create(schemaType, "NEVER__year__-")
 	api.expectID(schemaType, "NEVER2026-000000004-D")
 
@@ -708,7 +689,7 @@ func TestAccSequentialIDAPI_noActiveSchema(t *testing.T) {
 	api.activate(second)
 	api.expectID(schemaType, "SECOND2026-000000004-D")
 
-	// Activating second explicitly deactivated first, so first is not a fallback any more.
+	// but not to one that was deactivated.
 	if err := api.DeleteSequentialIDSchema(context.Background(), second); err != nil {
 		t.Fatal(err)
 	}

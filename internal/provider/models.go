@@ -457,8 +457,7 @@ type MeasurementUnit struct {
 	UnitCode string  `json:"unitCode"`
 }
 
-// SequentialIDSchema represents a sequence schema of the Sequential ID service.
-// Active and Counter are managed by the service and never sent on create.
+// SequentialIDSchema represents a sequence schema. Active and Counter are read-only.
 type SequentialIDSchema struct {
 	ID             string                             `json:"id,omitempty"`
 	Name           string                             `json:"name"`
@@ -473,7 +472,7 @@ type SequentialIDSchema struct {
 	Counter        *int64                             `json:"counter,omitempty"`
 }
 
-// SequentialIDPlaceholder defines how a placeholder used in preText or postText is resolved.
+// SequentialIDPlaceholder defines how a placeholder is resolved.
 type SequentialIDPlaceholder struct {
 	Required   bool    `json:"required"`
 	Default    *string `json:"default,omitempty"`

@@ -139,7 +139,6 @@ New tenants already have schemas for some types. Import them instead of creating
 
 ## Notes
 
-- **Customer numbers:** new tenants also have a `customerNoSequence` schema, but customer numbers are not generated from it, so this resource does not support that type.
 - **Switching to another schema:** to keep the old schema and its counter, add a second resource with `active = true` and remove `active` from the first one. Do not set `active = true` on two schemas of the same `schema_type`: each apply would switch between them.
 - **Deleting:** the API also deletes active schemas, so use `prevent_destroy` for schemas in use. Without a schema to use, order numbers fall back to 8 random uppercase letters and quotes cannot be created.
 - **Never activated schemas:** if a type has no active schema, the API uses a schema of that type that was never activated. A schema that was active before and got deactivated is not used.

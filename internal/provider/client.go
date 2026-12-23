@@ -2336,8 +2336,7 @@ func (c *EmporixClient) CreateSequentialIDSchema(ctx context.Context, schema *Se
 	return parseSequentialIDSchemaID(bodyBytes)
 }
 
-// parseSequentialIDSchemaID extracts the schema ID from a create response. The API reference
-// documents a plain string, so accept it with or without JSON quotes, as well as {"id": "..."}.
+// parseSequentialIDSchemaID accepts a plain string, a JSON string and {"id": "..."}.
 func parseSequentialIDSchemaID(body []byte) (string, error) {
 	trimmed := strings.TrimSpace(string(body))
 
@@ -2387,7 +2386,7 @@ func (c *EmporixClient) GetSequentialIDSchema(ctx context.Context, id string) (*
 		return nil, err
 	}
 
-	// The API answers 200 with an empty body, not 404, when the schema does not exist.
+	// The API returns 200 with an empty body when the schema does not exist.
 	if len(bytes.TrimSpace(bodyBytes)) == 0 {
 		return nil, &NotFoundError{}
 	}
@@ -2400,8 +2399,7 @@ func (c *EmporixClient) GetSequentialIDSchema(ctx context.Context, id string) (*
 	return &schema, nil
 }
 
-// SetActiveSequentialIDSchema activates a sequence schema, which deactivates the previously
-// active schema of the same type. The API has no operation to deactivate a schema.
+// SetActiveSequentialIDSchema activates a schema and deactivates the others of its type.
 func (c *EmporixClient) SetActiveSequentialIDSchema(ctx context.Context, id string) error {
 	path := fmt.Sprintf("/sequential-id/%s/schemas/%s/setActive", strings.ToLower(c.Tenant), id)
 
@@ -2419,7 +2417,7 @@ func (c *EmporixClient) SetActiveSequentialIDSchema(ctx context.Context, id stri
 	return c.checkResponse(ctx, resp.StatusCode, bodyBytes, http.StatusOK)
 }
 
-// DeleteSequentialIDSchema deletes a sequence schema. The API also deletes active schemas.
+// DeleteSequentialIDSchema deletes a sequence schema, even an active one.
 func (c *EmporixClient) DeleteSequentialIDSchema(ctx context.Context, id string) error {
 	path := fmt.Sprintf("/sequential-id/%s/schemas/%s", strings.ToLower(c.Tenant), id)
 

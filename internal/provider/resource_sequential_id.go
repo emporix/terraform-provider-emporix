@@ -23,14 +23,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
-// Ensure provider defined types fully satisfy framework interfaces.
 var _ resource.Resource = &SequentialIDResource{}
 var _ resource.ResourceWithImportState = &SequentialIDResource{}
 var _ resource.ResourceWithValidateConfig = &SequentialIDResource{}
 var _ resource.ResourceWithModifyPlan = &SequentialIDResource{}
 
-// sequentialIDSchemaTypes lists the types documented by the API. customerNoSequence, which new
-// tenants also get, is left out on purpose: the customer service does not use it.
 var sequentialIDSchemaTypes = []string{
 	"orderNoSequence",
 	"invoiceNoSequence",
@@ -43,12 +40,10 @@ func NewSequentialIDResource() resource.Resource {
 	return &SequentialIDResource{}
 }
 
-// SequentialIDResource defines the resource implementation.
 type SequentialIDResource struct {
 	client *EmporixClient
 }
 
-// SequentialIDResourceModel describes the resource data model.
 type SequentialIDResourceModel struct {
 	ID             types.String `tfsdk:"id"`
 	Name           types.String `tfsdk:"name"`
@@ -63,7 +58,6 @@ type SequentialIDResourceModel struct {
 	Counter        types.Int64  `tfsdk:"counter"`
 }
 
-// SequentialIDPlaceholderModel describes a single entry of the placeholders map.
 type SequentialIDPlaceholderModel struct {
 	Required   types.Bool   `tfsdk:"required"`
 	Default    types.String `tfsdk:"default"`
@@ -264,10 +258,8 @@ func (r *SequentialIDResource) ValidateConfig(ctx context.Context, req resource.
 	}
 }
 
-// ModifyPlan points out the consequences the API does not guard against: restarting the
-// numbering, and leaving a type without an active schema.
+// ModifyPlan warns about restarting the numbering and leaving a type without an active schema.
 func (r *SequentialIDResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	// Nothing to compare with on create
 	if req.State.Raw.IsNull() {
 		return
 	}
@@ -317,7 +309,6 @@ func (r *SequentialIDResource) ModifyPlan(ctx context.Context, req resource.Modi
 	}
 }
 
-// sequentialIDRequiresReplace reports whether any attribute the API cannot change differs.
 func sequentialIDRequiresReplace(state, plan *SequentialIDResourceModel) bool {
 	return !plan.Name.Equal(state.Name) ||
 		!plan.SchemaType.Equal(state.SchemaType) ||
@@ -364,7 +355,7 @@ func (r *SequentialIDResource) Create(ctx context.Context, req resource.CreateRe
 
 	wantActive := data.Active
 
-	// Save the ID before the follow-up calls, so a failure there does not orphan the schema.
+	// Save the ID first, so that a failed activation does not orphan the schema.
 	data.ID = types.StringValue(id)
 	data.Active = types.BoolValue(false)
 	data.Counter = types.Int64Null()
@@ -406,9 +397,8 @@ func (r *SequentialIDResource) Read(ctx context.Context, req resource.ReadReques
 		return
 	}
 
-	// Only active and counter can change after creation. The rest is read from the API only on
-	// import, when the state holds nothing but the ID: a value the API normalizes would
-	// otherwise force a replacement, and with it a restart of the numbering.
+	// Read the immutable attributes only on import: a value normalized by the API would
+	// otherwise force a replacement.
 	if data.Name.IsNull() {
 		mapSequentialIDSchemaToModel(ctx, sequence, &data, &resp.Diagnostics)
 	}
@@ -417,7 +407,7 @@ func (r *SequentialIDResource) Read(ctx context.Context, req resource.ReadReques
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Update only handles active, because every other configurable attribute forces replacement.
+// Update only handles active, everything else forces replacement.
 func (r *SequentialIDResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var data, state SequentialIDResourceModel
 
@@ -467,8 +457,7 @@ func (r *SequentialIDResource) ImportState(ctx context.Context, req resource.Imp
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
-// refresh reads active and counter back after a write and checks that the schema ended up
-// in the planned active state.
+// refresh reads active and counter back after a write.
 func (r *SequentialIDResource) refresh(ctx context.Context, data *SequentialIDResourceModel, wantActive types.Bool, diags *diag.Diagnostics) {
 	sequence, err := r.client.GetSequentialIDSchema(ctx, data.ID.ValueString())
 	if err != nil {
@@ -489,13 +478,11 @@ func (r *SequentialIDResource) refresh(ctx context.Context, data *SequentialIDRe
 	}
 }
 
-// mapSequentialIDStatusToModel copies the values that change after creation.
 func mapSequentialIDStatusToModel(sequence *SequentialIDSchema, data *SequentialIDResourceModel) {
 	data.Active = types.BoolValue(sequence.Active != nil && *sequence.Active)
 	data.Counter = types.Int64PointerValue(sequence.Counter)
 }
 
-// mapSequentialIDSchemaToModel copies the values that are fixed at creation.
 func mapSequentialIDSchemaToModel(ctx context.Context, sequence *SequentialIDSchema, data *SequentialIDResourceModel, diags *diag.Diagnostics) {
 	data.Name = types.StringValue(sequence.Name)
 	data.SchemaType = types.StringValue(sequence.SchemaType)
@@ -526,7 +513,6 @@ func mapSequentialIDSchemaToModel(ctx context.Context, sequence *SequentialIDSch
 	data.Placeholders = value
 }
 
-// sequentialIDOptionalText maps an empty text to null, as the configuration does not allow "".
 func sequentialIDOptionalText(value *string) types.String {
 	if value == nil || *value == "" {
 		return types.StringNull()

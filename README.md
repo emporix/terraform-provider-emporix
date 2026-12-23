@@ -151,7 +151,7 @@ make testacc-sequential-id
 
 The schema tests need the `schema.schema_read` and `schema.schema_manage` scopes and a tenant with the `en` and `de` languages enabled.
 
-The sequential ID tests need the `sequentialid.schema_view` and `sequentialid.schema_manage` scopes. They temporarily activate a test schema of every type and then activate the previous one again. IDs generated on the tenant in the meantime use the test format. The test of a type without an active schema is skipped if the tenant has a `pickPackNoSequence` schema.
+The sequential ID tests need the `sequentialid.schema_view` and `sequentialid.schema_manage` scopes. They temporarily activate test schemas, so IDs generated on the tenant in the meantime use the test format.
 
 To run against another environment, set `EMPORIX_API_URL` (defaults to `https://api.emporix.io`).
 
