@@ -126,7 +126,7 @@ func (c *EmporixClient) doRequest(ctx context.Context, method, path string, body
 	}
 
 	// Log request
-	c.logRequest(ctx, req, bodyBytes)
+	c.logRequest(ctx, req, redactConfiguration(bodyBytes))
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -146,7 +146,7 @@ func (c *EmporixClient) doRequest(ctx context.Context, method, path string, body
 	}
 
 	// Log response with body
-	c.logResponseWithBody(ctx, resp.StatusCode, resp.Status, respBody)
+	c.logResponseWithBody(ctx, resp.StatusCode, resp.Status, redactConfiguration(respBody))
 
 	return resp, nil
 }
@@ -159,7 +159,60 @@ func (c *EmporixClient) checkResponse(ctx context.Context, statusCode int, body 
 		}
 	}
 
-	return fmt.Errorf("unexpected status code: %d, body: %s", statusCode, string(body))
+	return fmt.Errorf("unexpected status code: %d, body: %s", statusCode, string(redactConfiguration(body)))
+}
+
+const redactedInvalidBody = "[REDACTED: body with configuration is not valid JSON]"
+
+// redactConfiguration replaces the values of all "configuration" attributes in a
+// JSON body. The configuration of payment modes can hold credentials, which must
+// not be written to logs. The result is always encoded from the decoded value and
+// never the original JSON, which could hide a configuration behind Unicode escapes
+// or duplicate keys.
+func redactConfiguration(body []byte) []byte {
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.UseNumber()
+	var value interface{}
+	err := decoder.Decode(&value)
+	if err == nil {
+		// The body must be a single JSON value, otherwise the rest wouldn't be checked
+		if _, tokenErr := decoder.Token(); tokenErr != io.EOF {
+			err = fmt.Errorf("unexpected data after the JSON value")
+		}
+	}
+	if err != nil {
+		if bytes.Contains(body, []byte("configuration")) || bytes.Contains(body, []byte(`\u`)) {
+			return []byte(redactedInvalidBody)
+		}
+		return body
+	}
+
+	redactConfigurationValues(value)
+
+	var redacted bytes.Buffer
+	encoder := json.NewEncoder(&redacted)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(value); err != nil {
+		return []byte("[REDACTED: body can't be encoded]")
+	}
+	return bytes.TrimSpace(redacted.Bytes())
+}
+
+func redactConfigurationValues(value interface{}) {
+	switch v := value.(type) {
+	case map[string]interface{}:
+		for key, child := range v {
+			if key == "configuration" && child != nil {
+				v[key] = "[REDACTED]"
+			} else {
+				redactConfigurationValues(child)
+			}
+		}
+	case []interface{}:
+		for _, child := range v {
+			redactConfigurationValues(child)
+		}
+	}
 }
 
 func (c *EmporixClient) logRequest(ctx context.Context, req *http.Request, bodyBytes []byte) {
@@ -240,7 +293,7 @@ func (c *EmporixClient) CreateSite(ctx context.Context, site *SiteSettings) erro
 }
 
 func (c *EmporixClient) GetSite(ctx context.Context, siteCode string) (*SiteSettings, error) {
-	path := fmt.Sprintf("/site/%s/sites/%s?expand=mixin:*", strings.ToLower(c.Tenant), siteCode)
+	path := fmt.Sprintf("/site/%s/sites/%s?expand=mixin:*,payment:all", strings.ToLower(c.Tenant), siteCode)
 	resp, err := c.doRequest(ctx, "GET", path, nil, nil)
 	if err != nil {
 		return nil, err

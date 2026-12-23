@@ -46,6 +46,7 @@ type SiteSettingsResourceModel struct {
 	HomeBase                  types.Object `tfsdk:"home_base"`
 	AssistedBuying            types.Object `tfsdk:"assisted_buying"`
 	Mixins                    types.List   `tfsdk:"mixins"`
+	Payment                   types.List   `tfsdk:"payment"`
 }
 
 // MixinModel represents a single mixin with its schema URL and data
@@ -188,6 +189,7 @@ func (r *SiteSettingsResource) Schema(ctx context.Context, req resource.SchemaRe
 					},
 				},
 			},
+			"payment": sitePaymentSchema(),
 			"mixins": schema.ListNestedAttribute{
 				Description: "List of mixins with their schema URLs and data. Each mixin combines the schema URL (from metadata) and the actual fields in a single object.",
 				Optional:    true,
@@ -444,6 +446,31 @@ func (r *SiteSettingsResource) Update(ctx context.Context, req resource.UpdateRe
 				)
 				return
 			}
+		}
+	}
+
+	// Payment is unknown only if it is omitted and not in the state yet - leave it as it is in Emporix
+	if !plan.Payment.IsNull() && !plan.Payment.IsUnknown() && !plan.Payment.Equal(state.Payment) {
+		currentSite, err := r.client.GetSite(ctx, plan.Code.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddError(
+				"Error reading site",
+				fmt.Sprintf("Could not read current payment modes of the site: %s", err.Error()),
+			)
+			return
+		}
+
+		payment := sitePaymentToApi(ctx, plan.Payment, currentSite.Payment, &resp.Diagnostics)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+
+		if err := r.client.UpdateSite(ctx, plan.Code.ValueString(), map[string]interface{}{"payment": payment}); err != nil {
+			resp.Diagnostics.AddError(
+				"Error updating site payment modes",
+				fmt.Sprintf("Could not update payment modes of the site: %s", err.Error()),
+			)
+			return
 		}
 	}
 

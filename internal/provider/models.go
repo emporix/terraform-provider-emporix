@@ -1,5 +1,7 @@
 package provider
 
+import "encoding/json"
+
 type SiteSettings struct {
 	Code                      string                 `json:"code,omitempty"`
 	Name                      string                 `json:"name"`
@@ -18,6 +20,17 @@ type SiteSettings struct {
 	AssistedBuying            *AssistedBuying        `json:"assistedBuying,omitempty"`
 	Mixins                    map[string]interface{} `json:"mixins,omitempty"`
 	Metadata                  *Metadata              `json:"metadata,omitempty"`
+	Payment                   []SitePayment          `json:"payment,omitempty"`
+}
+
+// SitePayment represents a payment mode assigned to a site
+type SitePayment struct {
+	ID            string          `json:"id"`
+	Name          string          `json:"name,omitempty"`
+	ServiceType   string          `json:"serviceType"`
+	ServiceURL    string          `json:"serviceUrl"`
+	Active        bool            `json:"active"`
+	Configuration json.RawMessage `json:"configuration,omitempty"`
 }
 
 type HomeBase struct {

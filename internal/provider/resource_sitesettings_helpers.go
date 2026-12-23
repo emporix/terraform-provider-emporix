@@ -162,6 +162,11 @@ func (r *SiteSettingsResource) terraformToApi(ctx context.Context, model *SiteSe
 		}
 	}
 
+	// Payment modes
+	if !model.Payment.IsNull() && !model.Payment.IsUnknown() {
+		site.Payment = sitePaymentToApi(ctx, model.Payment, nil, &diags)
+	}
+
 	// Mixins - convert from list of objects to API format
 	if !model.Mixins.IsNull() && !model.Mixins.IsUnknown() {
 		var mixinsList []MixinModel
@@ -608,6 +613,13 @@ func (r *SiteSettingsResource) apiToTerraform(ctx context.Context, site *SiteSet
 		model.AssistedBuying = types.ObjectNull(map[string]attr.Type{
 			"storefront_url": types.StringType,
 		})
+	}
+
+	// Payment modes - in Create/Update mode a planned value must not change, also if
+	// the payment modes were changed outside Terraform after the plan. The next read
+	// sets the actual value.
+	if !preservePlanValues || previousModel.Payment.IsUnknown() {
+		model.Payment = sitePaymentFromApi(ctx, site.Payment, previousModel.Payment, diags)
 	}
 
 	// Mixins - convert from API format (metadata + mixins) to list of objects

@@ -9,6 +9,8 @@ description: |-
 
 Manages payment mode configurations in Emporix. Payment modes define the available payment methods.
 
+To make a payment mode available on a site, assign it with the `payment` attribute of the [`emporix_sitesettings`](https://registry.terraform.io/providers/emporix/emporix/latest/docs/resources/sitesettings) resource.
+
 ## Example Usage
 
 ### Invoice Payment
