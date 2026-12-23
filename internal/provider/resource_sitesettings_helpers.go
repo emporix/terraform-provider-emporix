@@ -615,9 +615,10 @@ func (r *SiteSettingsResource) apiToTerraform(ctx context.Context, site *SiteSet
 		})
 	}
 
-	// Payment modes - null in Create/Update mode means that the plan had no value
-	// to compare with, so it must stay null. The next read sets the actual value.
-	if !preservePlanValues || !previousModel.Payment.IsNull() {
+	// Payment modes - in Create/Update mode a planned value must not change, also if
+	// the payment modes were changed outside Terraform after the plan. The next read
+	// sets the actual value.
+	if !preservePlanValues || previousModel.Payment.IsUnknown() {
 		model.Payment = sitePaymentFromApi(ctx, site.Payment, previousModel.Payment, diags)
 	}
 

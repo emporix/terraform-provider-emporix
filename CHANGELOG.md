@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **emporix_sitesettings**
   - New `payment` attribute to assign payment modes, created with `emporix_paymentmode`, to a site. If omitted, the payment modes stored in Emporix are kept
 
+### Fixes
+
+- **emporix_paymentmode**
+  - The `configuration` of payment modes, which can hold credentials, is no longer written to `TRACE` logs
+
 [0.13.0]: https://github.com/emporix/terraform-provider-emporix/releases/tag/v0.13.0
 
 ## [0.12.1] - 2026-12-15

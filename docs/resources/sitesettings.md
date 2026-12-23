@@ -335,6 +335,8 @@ To manage site settings, your client_id/secret pair (used in provider section) m
 
 **Required Scopes:**
 - `site.site_read` - Required for reading site settings
-- `site.site_manage` - Required for creating, updating, and deleting site settings
+- `site.site_manage` - Required for creating, updating, and deleting site settings, and for reading inactive payment modes
+
+~> **Note:** Without `site.site_manage`, Emporix returns only the active payment modes of a site. If `payment` has an entry with `active = false`, `terraform plan` then shows it as missing, so use credentials with `site.site_manage` for `terraform plan` too.
 
 To create payment modes with `emporix_paymentmode`, you also need the scopes listed in its documentation.

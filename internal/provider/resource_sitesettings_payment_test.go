@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
@@ -136,6 +137,18 @@ func TestAccSiteSettingsResource_payment(t *testing.T) {
 					testAccCheckSitePaymentActive(code, map[string]bool{code + "-invoice": true, code + "-cash": false}),
 				),
 			},
+			// Payment modes changed outside Terraform between plan and apply must not
+			// fail the apply if payment is omitted
+			{
+				Config: testAccSiteSettingsResourceConfigWithPayment(code, "Renamed Again", ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{addSitePayment{code: code, name: "external"}},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(site, "name", "Renamed Again"),
+					testAccCheckSitePaymentActive(code, map[string]bool{code + "-invoice": true, code + "-cash": false, "external": true}),
+				),
+			},
 			// Changed order, and active back to its default
 			{
 				Config: testAccSiteSettingsResourceConfigWithPayment(code, "Renamed Site", "payment = ["+cash+invoice+"]"),
@@ -163,6 +176,28 @@ func TestAccSiteSettingsResource_payment(t *testing.T) {
 			},
 		},
 	})
+}
+
+// addSitePayment is a plan check that adds a payment mode directly through the
+// API, to simulate a change made between plan and apply.
+type addSitePayment struct {
+	code string
+	name string
+}
+
+func (a addSitePayment) CheckPlan(ctx context.Context, _ plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	client, err := getTestClient()
+	if err != nil {
+		resp.Error = err
+		return
+	}
+	site, err := client.GetSite(ctx, a.code)
+	if err != nil {
+		resp.Error = err
+		return
+	}
+	payment := append(site.Payment, SitePayment{ID: a.name, Name: a.name, ServiceType: "INVOICE", Active: true})
+	resp.Error = client.UpdateSite(ctx, a.code, map[string]interface{}{"payment": payment})
 }
 
 // testAccCheckSitePaymentActive compares the payment modes stored in Emporix,

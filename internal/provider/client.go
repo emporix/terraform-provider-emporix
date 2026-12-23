@@ -126,7 +126,7 @@ func (c *EmporixClient) doRequest(ctx context.Context, method, path string, body
 	}
 
 	// Log request
-	c.logRequest(ctx, req, bodyBytes)
+	c.logRequest(ctx, req, redactConfiguration(bodyBytes))
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -146,7 +146,7 @@ func (c *EmporixClient) doRequest(ctx context.Context, method, path string, body
 	}
 
 	// Log response with body
-	c.logResponseWithBody(ctx, resp.StatusCode, resp.Status, respBody)
+	c.logResponseWithBody(ctx, resp.StatusCode, resp.Status, redactConfiguration(respBody))
 
 	return resp, nil
 }
@@ -159,7 +159,48 @@ func (c *EmporixClient) checkResponse(ctx context.Context, statusCode int, body 
 		}
 	}
 
-	return fmt.Errorf("unexpected status code: %d, body: %s", statusCode, string(body))
+	return fmt.Errorf("unexpected status code: %d, body: %s", statusCode, string(redactConfiguration(body)))
+}
+
+// redactConfiguration replaces the values of all "configuration" attributes in a
+// JSON body. The configuration of payment modes can hold credentials, which must
+// not be written to logs.
+func redactConfiguration(body []byte) []byte {
+	if !bytes.Contains(body, []byte(`"configuration"`)) {
+		return body
+	}
+
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.UseNumber()
+	var value interface{}
+	if err := decoder.Decode(&value); err != nil {
+		return []byte("[REDACTED: body with configuration is not valid JSON]")
+	}
+
+	redactConfigurationValues(value)
+
+	redacted, err := json.Marshal(value)
+	if err != nil {
+		return []byte("[REDACTED: body with configuration can't be encoded]")
+	}
+	return redacted
+}
+
+func redactConfigurationValues(value interface{}) {
+	switch v := value.(type) {
+	case map[string]interface{}:
+		for key, child := range v {
+			if key == "configuration" && child != nil {
+				v[key] = "[REDACTED]"
+			} else {
+				redactConfigurationValues(child)
+			}
+		}
+	case []interface{}:
+		for _, child := range v {
+			redactConfigurationValues(child)
+		}
+	}
 }
 
 func (c *EmporixClient) logRequest(ctx context.Context, req *http.Request, bodyBytes []byte) {
