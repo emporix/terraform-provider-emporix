@@ -116,7 +116,7 @@ Required:
 Optional:
 
 - `default` (String) Value used when a placeholder that is not required cannot be resolved.
-- `site_path` (String) Dotted path to the value in the site settings (e.g. `homeBase.address.country`) or, with the `mixins.` prefix, in the site mixins. Needed for custom placeholders.
+- `site_path` (String) Dotted path to the value in the site settings (e.g. `homeBase.address.country`) or, with the `mixins.` prefix, in the site mixins. Not needed when the value is sent in the request that generates the ID.
 - `array_limit` (Number) Maximum number of array elements to use when the path points to an array. The API uses `3` when omitted.
 - `delimiter` (String) Separator used to join array elements. The API uses `-` when omitted.
 

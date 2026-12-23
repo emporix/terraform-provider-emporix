@@ -448,6 +448,12 @@ func TestAccSequentialIDResource_basic(t *testing.T) {
 	const name = "emporix_sequential_id.acc"
 	const placeholders = "placeholders = { __year__ = { required = true } }\n"
 
+	api := newSequentialIDTestAPI(t)
+	if _, original := api.ofType("pickPackNoSequence"); original != "" {
+		// Runs after the test schema is destroyed
+		t.Cleanup(func() { api.activate(original) })
+	}
+
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,

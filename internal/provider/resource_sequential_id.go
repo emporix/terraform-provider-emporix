@@ -187,7 +187,7 @@ func (r *SequentialIDResource) Schema(ctx context.Context, req resource.SchemaRe
 							Optional:            true,
 						},
 						"site_path": schema.StringAttribute{
-							MarkdownDescription: "Dotted path to the value in the site settings (e.g. `homeBase.address.country`) or, with the `mixins.` prefix, in the site mixins. Needed for custom placeholders.",
+							MarkdownDescription: "Dotted path to the value in the site settings (e.g. `homeBase.address.country`) or, with the `mixins.` prefix, in the site mixins. Not needed when the value is sent in the request that generates the ID.",
 							Optional:            true,
 						},
 						"array_limit": schema.Int64Attribute{
