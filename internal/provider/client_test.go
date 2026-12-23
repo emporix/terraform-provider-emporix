@@ -61,16 +61,18 @@ func TestRedactConfiguration(t *testing.T) {
 		body string
 		want string
 	}{
-		"configuration":              {`{"configuration":{"key":"secret"}}`, `{"configuration":"[REDACTED]"}`},
-		"unicode escaped key":        {`{"\u0063onfiguration":{"key":"secret"}}`, `{"configuration":"[REDACTED]"}`},
-		"nested in a list":           {`[{"payment":[{"configuration":{"key":"secret"}}]}]`, `[{"payment":[{"configuration":"[REDACTED]"}]}]`},
-		"no configuration unchanged": {`{"b": 1.0, "a": "<configuration>"}`, `{"b": 1.0, "a": "<configuration>"}`},
-		"null configuration":         {`{"configuration": null}`, `{"configuration": null}`},
-		"not JSON":                   {`<html>Bad Gateway</html>`, `<html>Bad Gateway</html>`},
-		"invalid JSON":               {`{"configuration":{"key":"secret"}`, redactedInvalidBody},
-		"invalid JSON, escaped key":  {`{"\u0063onfiguration":{"key":"secret"}`, redactedInvalidBody},
-		"more than one JSON value":   {`{"a":1}{"configuration":{"key":"secret"}}`, redactedInvalidBody},
-		"empty":                      {``, ``},
+		"configuration":             {`{"configuration":{"key":"secret"}}`, `{"configuration":"[REDACTED]"}`},
+		"unicode escaped key":       {`{"\u0063onfiguration":{"key":"secret"}}`, `{"configuration":"[REDACTED]"}`},
+		"nested in a list":          {`[{"payment":[{"configuration":{"key":"secret"}}]}]`, `[{"payment":[{"configuration":"[REDACTED]"}]}]`},
+		"duplicate key":             {`{"configuration":{"key":"secret"},"configuration":null}`, `{"configuration":null}`},
+		"duplicate parent key":      {`{"payment":{"configuration":{"key":"secret"}},"payment":{}}`, `{"payment":{}}`},
+		"no configuration":          {`{"b": 1.0, "a": "<configuration>"}`, `{"a":"<configuration>","b":1.0}`},
+		"null configuration":        {`{"configuration": null}`, `{"configuration":null}`},
+		"not JSON":                  {`<html>Bad Gateway</html>`, `<html>Bad Gateway</html>`},
+		"invalid JSON":              {`{"configuration":{"key":"secret"}`, redactedInvalidBody},
+		"invalid JSON, escaped key": {`{"\u0063onfiguration":{"key":"secret"}`, redactedInvalidBody},
+		"more than one JSON value":  {`{"a":1}{"configuration":{"key":"secret"}}`, redactedInvalidBody},
+		"empty":                     {``, ``},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

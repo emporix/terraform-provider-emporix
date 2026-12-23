@@ -166,8 +166,9 @@ const redactedInvalidBody = "[REDACTED: body with configuration is not valid JSO
 
 // redactConfiguration replaces the values of all "configuration" attributes in a
 // JSON body. The configuration of payment modes can hold credentials, which must
-// not be written to logs. Keys are compared after decoding, because JSON allows
-// them to be written with Unicode escapes.
+// not be written to logs. The result is always encoded from the decoded value and
+// never the original JSON, which could hide a configuration behind Unicode escapes
+// or duplicate keys.
 func redactConfiguration(body []byte) []byte {
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.UseNumber()
@@ -186,38 +187,32 @@ func redactConfiguration(body []byte) []byte {
 		return body
 	}
 
-	if !redactConfigurationValues(value) {
-		return body
-	}
+	redactConfigurationValues(value)
 
-	redacted, err := json.Marshal(value)
-	if err != nil {
-		return []byte("[REDACTED: body with configuration can't be encoded]")
+	var redacted bytes.Buffer
+	encoder := json.NewEncoder(&redacted)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(value); err != nil {
+		return []byte("[REDACTED: body can't be encoded]")
 	}
-	return redacted
+	return bytes.TrimSpace(redacted.Bytes())
 }
 
-// redactConfigurationValues returns true if any value was replaced.
-func redactConfigurationValues(value interface{}) bool {
-	redacted := false
+func redactConfigurationValues(value interface{}) {
 	switch v := value.(type) {
 	case map[string]interface{}:
 		for key, child := range v {
 			if key == "configuration" && child != nil {
 				v[key] = "[REDACTED]"
-				redacted = true
-			} else if redactConfigurationValues(child) {
-				redacted = true
+			} else {
+				redactConfigurationValues(child)
 			}
 		}
 	case []interface{}:
 		for _, child := range v {
-			if redactConfigurationValues(child) {
-				redacted = true
-			}
+			redactConfigurationValues(child)
 		}
 	}
-	return redacted
 }
 
 func (c *EmporixClient) logRequest(ctx context.Context, req *http.Request, bodyBytes []byte) {
