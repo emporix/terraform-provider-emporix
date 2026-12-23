@@ -277,10 +277,20 @@ resource "emporix_sitesettings" "flagship_site" {
 }
 
 # Example 5: Site with payment methods
-# Payment methods are enabled with boolean flags in the predefined
-# orderProcessSettings mixin. The provider replaces the whole mixin on every
-# change, so fields must contain all the settings you want to keep.
-# See: https://developer.emporix.io/api-documentation/api-guides/configuration/site-settings-service/site-settings#how-to-enable-payment-methods
+# Payment modes are created in the payment gateway with emporix_paymentmode,
+# and assigned to the site with the payment list.
+resource "emporix_paymentmode" "invoice" {
+  code             = "invoice"
+  active           = true
+  payment_provider = "INVOICE"
+}
+
+resource "emporix_paymentmode" "cash_on_delivery" {
+  code             = "cash_on_delivery"
+  active           = true
+  payment_provider = "CASH_ON_DELIVERY"
+}
+
 resource "emporix_sitesettings" "site_with_payments" {
   code             = "de-shop"
   name             = "German Shop"
@@ -300,18 +310,16 @@ resource "emporix_sitesettings" "site_with_payments" {
     }
   }
 
-  mixins = [
+  payment = [
     {
-      name       = "orderProcessSettings"
-      schema_url = "https://res.cloudinary.com/saas-ag/raw/upload/emporix-docs/orderProcessSettingsSiteMixIn.v7"
-      fields = jsonencode({
-        paymentSettings = {
-          paymentByInvoice = true
-          paymentByCash    = true
-          paymentByCredit  = false
-          paymentByDebit   = false
-        }
-      })
+      id           = emporix_paymentmode.invoice.id
+      name         = emporix_paymentmode.invoice.code
+      service_type = emporix_paymentmode.invoice.payment_provider
+    },
+    {
+      id           = emporix_paymentmode.cash_on_delivery.id
+      name         = emporix_paymentmode.cash_on_delivery.code
+      service_type = emporix_paymentmode.cash_on_delivery.payment_provider
     }
   ]
 }

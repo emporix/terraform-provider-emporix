@@ -5,14 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.12.2] - 2026-12-22
+## [0.13.0] - 2026-12-23
 
-### Improvements
+### Added
 
-- **Documentation: emporix_sitesettings**
-  - documented how to enable payment methods for a site with the `orderProcessSettings` mixin, with examples for new and existing sites
+- **emporix_sitesettings**
+  - New `payment` attribute to assign payment modes, created with `emporix_paymentmode`, to a site. If omitted, the payment modes stored in Emporix are kept
 
-[0.12.2]: https://github.com/emporix/terraform-provider-emporix/releases/tag/v0.12.2
+[0.13.0]: https://github.com/emporix/terraform-provider-emporix/releases/tag/v0.13.0
 
 ## [0.12.1] - 2026-12-15
 

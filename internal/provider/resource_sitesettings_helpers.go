@@ -162,6 +162,11 @@ func (r *SiteSettingsResource) terraformToApi(ctx context.Context, model *SiteSe
 		}
 	}
 
+	// Payment modes
+	if !model.Payment.IsNull() && !model.Payment.IsUnknown() {
+		site.Payment = sitePaymentToApi(ctx, model.Payment, nil, &diags)
+	}
+
 	// Mixins - convert from list of objects to API format
 	if !model.Mixins.IsNull() && !model.Mixins.IsUnknown() {
 		var mixinsList []MixinModel
@@ -608,6 +613,12 @@ func (r *SiteSettingsResource) apiToTerraform(ctx context.Context, site *SiteSet
 		model.AssistedBuying = types.ObjectNull(map[string]attr.Type{
 			"storefront_url": types.StringType,
 		})
+	}
+
+	// Payment modes - null in Create/Update mode means that the plan had no value
+	// to compare with, so it must stay null. The next read sets the actual value.
+	if !preservePlanValues || !previousModel.Payment.IsNull() {
+		model.Payment = sitePaymentFromApi(ctx, site.Payment, previousModel.Payment, diags)
 	}
 
 	// Mixins - convert from API format (metadata + mixins) to list of objects

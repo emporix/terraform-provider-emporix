@@ -240,7 +240,7 @@ func (c *EmporixClient) CreateSite(ctx context.Context, site *SiteSettings) erro
 }
 
 func (c *EmporixClient) GetSite(ctx context.Context, siteCode string) (*SiteSettings, error) {
-	path := fmt.Sprintf("/site/%s/sites/%s?expand=mixin:*", strings.ToLower(c.Tenant), siteCode)
+	path := fmt.Sprintf("/site/%s/sites/%s?expand=mixin:*,payment:all", strings.ToLower(c.Tenant), siteCode)
 	resp, err := c.doRequest(ctx, "GET", path, nil, nil)
 	if err != nil {
 		return nil, err
