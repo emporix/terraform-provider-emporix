@@ -194,6 +194,7 @@ func (p *EmporixProvider) Resources(ctx context.Context) []func() resource.Resou
 		NewShippingMethodResource,
 		NewTaxResource,
 		NewPriceModelsResource,
+		NewSequentialIDResource,
 	}
 }
 

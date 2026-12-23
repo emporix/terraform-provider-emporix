@@ -2260,3 +2260,126 @@ func (c *EmporixClient) DeletePriceModel(ctx context.Context, priceModelId strin
 
 	return nil
 }
+
+// CreateSequentialIDSchema creates a sequence schema and returns its generated ID.
+func (c *EmporixClient) CreateSequentialIDSchema(ctx context.Context, schema *SequentialIDSchema) (string, error) {
+	path := fmt.Sprintf("/sequential-id/%s/schemas", strings.ToLower(c.Tenant))
+
+	resp, err := c.doRequest(ctx, "POST", path, schema, nil)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, readErr := io.ReadAll(resp.Body)
+	if readErr != nil {
+		return "", fmt.Errorf("error reading response body: %w", readErr)
+	}
+
+	if err := c.checkResponse(ctx, resp.StatusCode, bodyBytes, http.StatusCreated); err != nil {
+		return "", err
+	}
+
+	return parseSequentialIDSchemaID(bodyBytes)
+}
+
+// parseSequentialIDSchemaID extracts the schema ID from a create response. The API reference
+// documents a plain string, so accept it with or without JSON quotes, as well as {"id": "..."}.
+func parseSequentialIDSchemaID(body []byte) (string, error) {
+	trimmed := strings.TrimSpace(string(body))
+
+	var id string
+	if strings.HasPrefix(trimmed, "{") {
+		var idResp struct {
+			ID string `json:"id"`
+		}
+		if err := json.Unmarshal([]byte(trimmed), &idResp); err != nil {
+			return "", fmt.Errorf("error decoding sequential ID schema create response: %w", err)
+		}
+		id = idResp.ID
+	} else if strings.HasPrefix(trimmed, `"`) {
+		if err := json.Unmarshal([]byte(trimmed), &id); err != nil {
+			return "", fmt.Errorf("error decoding sequential ID schema create response: %w", err)
+		}
+	} else {
+		id = trimmed
+	}
+
+	if id == "" {
+		return "", fmt.Errorf("no schema ID in sequential ID schema create response: %q", trimmed)
+	}
+	return id, nil
+}
+
+// GetSequentialIDSchema retrieves a sequence schema by ID
+func (c *EmporixClient) GetSequentialIDSchema(ctx context.Context, id string) (*SequentialIDSchema, error) {
+	path := fmt.Sprintf("/sequential-id/%s/schemas/%s", strings.ToLower(c.Tenant), id)
+
+	resp, err := c.doRequest(ctx, "GET", path, nil, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, &NotFoundError{}
+	}
+
+	bodyBytes, readErr := io.ReadAll(resp.Body)
+	if readErr != nil {
+		return nil, fmt.Errorf("error reading response body: %w", readErr)
+	}
+
+	if err := c.checkResponse(ctx, resp.StatusCode, bodyBytes, http.StatusOK); err != nil {
+		return nil, err
+	}
+
+	// The API answers 200 with an empty body, not 404, when the schema does not exist.
+	if len(bytes.TrimSpace(bodyBytes)) == 0 {
+		return nil, &NotFoundError{}
+	}
+
+	var schema SequentialIDSchema
+	if err := json.Unmarshal(bodyBytes, &schema); err != nil {
+		return nil, fmt.Errorf("error decoding sequential ID schema: %w", err)
+	}
+
+	return &schema, nil
+}
+
+// SetActiveSequentialIDSchema activates a sequence schema, which deactivates the previously
+// active schema of the same type. The API has no operation to deactivate a schema.
+func (c *EmporixClient) SetActiveSequentialIDSchema(ctx context.Context, id string) error {
+	path := fmt.Sprintf("/sequential-id/%s/schemas/%s/setActive", strings.ToLower(c.Tenant), id)
+
+	resp, err := c.doRequest(ctx, "POST", path, nil, nil)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, readErr := io.ReadAll(resp.Body)
+	if readErr != nil {
+		return fmt.Errorf("error reading response body: %w", readErr)
+	}
+
+	return c.checkResponse(ctx, resp.StatusCode, bodyBytes, http.StatusOK)
+}
+
+// DeleteSequentialIDSchema deletes a sequence schema. The API also deletes active schemas.
+func (c *EmporixClient) DeleteSequentialIDSchema(ctx context.Context, id string) error {
+	path := fmt.Sprintf("/sequential-id/%s/schemas/%s", strings.ToLower(c.Tenant), id)
+
+	resp, err := c.doRequest(ctx, "DELETE", path, nil, nil)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, readErr := io.ReadAll(resp.Body)
+	if readErr != nil {
+		return fmt.Errorf("error reading response body: %w", readErr)
+	}
+
+	return c.checkResponse(ctx, resp.StatusCode, bodyBytes, http.StatusNoContent, http.StatusNotFound)
+}
