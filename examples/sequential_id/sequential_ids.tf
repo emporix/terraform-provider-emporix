@@ -59,10 +59,6 @@ resource "emporix_sequential_id" "pick_pack" {
   }
 }
 
-# The examples below are commented out because new tenants already have active schemas for order
-# and quote numbers. Applying Example 2 or 3 would take over the numbering, so import the
-# existing schemas instead.
-
 # Example 2: Order numbers, e.g. C-2026-12-000000004-D
 # resource "emporix_sequential_id" "order" {
 #   name             = "testSchema"
@@ -83,6 +79,8 @@ resource "emporix_sequential_id" "pick_pack" {
 #     prevent_destroy = true
 #   }
 # }
+
+# Example 3: Quote numbers, e.g. TEST-2026-000001
 resource "emporix_sequential_id" "quote" {
   name             = "quoteSchema"
   schema_type      = "quoteNoSequence"

@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.0] - 2026-12-23
+
+### Added
+
+- **emporix_sequential_id**
+  - New resource for managing sequence schemas of the Sequential ID service: order, invoice, quote, pick-pack and order holding area number formats, including placeholders, activation and import
+
+[0.13.0]: https://github.com/emporix/terraform-provider-emporix/releases/tag/v0.13.0
+
 ## [0.12.2] - 2026-12-23
 
 ### Added
