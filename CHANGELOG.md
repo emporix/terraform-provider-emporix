@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.2] - 2026-12-23
+
+### Added
+
+- **emporix_sitesettings**
+  - New `payment` attribute to assign payment modes, created with `emporix_paymentmode`, to a site. If omitted, the payment modes stored in Emporix are kept
+
+### Fixes
+
+- **emporix_paymentmode**
+  - The `configuration` of payment modes, which can hold credentials, is no longer written to `TRACE` logs
+
+[0.12.2]: https://github.com/emporix/terraform-provider-emporix/releases/tag/v0.12.2
+
 ## [0.12.1] - 2026-12-15
 
 ### Added

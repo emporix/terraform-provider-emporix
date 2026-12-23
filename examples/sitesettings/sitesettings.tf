@@ -276,6 +276,54 @@ resource "emporix_sitesettings" "flagship_site" {
   }
 }
 
+# Example 5: Site with payment methods
+# Payment modes are created in the payment gateway with emporix_paymentmode,
+# and assigned to the site with the payment list.
+resource "emporix_paymentmode" "invoice" {
+  code             = "invoice"
+  active           = true
+  payment_provider = "INVOICE"
+}
+
+resource "emporix_paymentmode" "cash_on_delivery" {
+  code             = "cash_on_delivery"
+  active           = true
+  payment_provider = "CASH_ON_DELIVERY"
+}
+
+resource "emporix_sitesettings" "site_with_payments" {
+  code             = "de-shop"
+  name             = "German Shop"
+  active           = true
+  default          = false
+  default_language = "de"
+  languages        = ["de", "en"]
+  currency         = "EUR"
+
+  ship_to_countries = ["DE"]
+
+  home_base = {
+    address = {
+      country  = "DE"
+      zip_code = "10115"
+      city     = "Berlin"
+    }
+  }
+
+  payment = [
+    {
+      id           = emporix_paymentmode.invoice.id
+      name         = emporix_paymentmode.invoice.code
+      service_type = emporix_paymentmode.invoice.payment_provider
+    },
+    {
+      id           = emporix_paymentmode.cash_on_delivery.id
+      name         = emporix_paymentmode.cash_on_delivery.code
+      service_type = emporix_paymentmode.cash_on_delivery.payment_provider
+    }
+  ]
+}
+
 # # Outputs
 output "us_site_code" {
   description = "US site code"
