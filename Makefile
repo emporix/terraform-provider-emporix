@@ -103,6 +103,9 @@ testacc-pricemodels: deps
 testacc-schema: deps
 	TF_ACC=1 go test ./internal/provider -v -run TestAccSchemaResource -timeout 30m
 
+testacc-sequential-id: deps
+	TF_ACC=1 go test ./internal/provider -v -run TestAccSequentialID -timeout 30m
+
 # Run acceptance tests with coverage
 testacc-coverage: deps
 	TF_ACC=1 go test ./internal/provider -v -cover -coverprofile=coverage.out -timeout 30m
@@ -162,6 +165,7 @@ help:
 	@echo "  testacc-customentity- Run custom entity acceptance tests"
 	@echo "  testacc-pricemodels - Run price models acceptance tests"
 	@echo "  testacc-schema      - Run schema acceptance tests"
+	@echo "  testacc-sequential-id - Run sequential ID acceptance tests"
 	@echo "  testacc-coverage    - Run acceptance tests with coverage"
 	@echo "  coverage-html       - View coverage report in browser"
 	@echo ""
